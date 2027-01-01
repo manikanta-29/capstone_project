@@ -1,0 +1,12 @@
+=== Model Performance Report ===
+
+1. Order-Level Revenue Prediction (Random Forest Regressor)
+   Mean Absolute Error: ₹27.68
+   R² Score: 0.562
+
+2. Monthly Revenue Forecast (Linear Trend Model)
+   Trend R² Score: 0.092
+order_month  forecast_revenue
+    2025-06          30238.07
+    2025-07          29424.95
+    2025-08          28611.83
