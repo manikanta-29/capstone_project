@@ -1,0 +1,38 @@
+name: Verify capstone
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pip check
+      - name: Run analysis in a clean directory
+        run: |
+          mkdir -p "$RUNNER_TEMP/check/data"
+          cp -r src "$RUNNER_TEMP/check/"
+          cp data/ecommerce_sales_raw.csv "$RUNNER_TEMP/check/data/"
+          cd "$RUNNER_TEMP/check"
+          python src/main.py
+      - name: Check cleaned orders, figures and reports
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          import pandas as pd
+          root = Path(os.environ["RUNNER_TEMP"]) / "check"
+          df = pd.read_csv(root / "data/ecommerce_sales_clean.csv")
+          assert len(df) == df.order_id.nunique() == 6000
+          assert round(df.net_revenue.sum(), 2) == 426280.26
+          plots = list((root / "outputs/figures").glob("*.png"))
+          assert len(plots) == 12 and all(p.stat().st_size for p in plots)
+          for name in ("eda_summary.txt", "model_performance.txt"):
+              assert (root / "outputs/reports" / name).stat().st_size
+          PY
